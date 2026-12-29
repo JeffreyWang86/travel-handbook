@@ -259,6 +259,39 @@
         </div>
         <div id="editorHotelsList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
       </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">🚐 機場接送編輯</h3>
+            <p class="text-xs text-slate-500">記錄接送時間、上下車地點、司機聯絡與訂單編號</p>
+          </div>
+          <button type="button" onclick="openTransferModal()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition">+ 新增接送</button>
+        </div>
+        <div id="editorTransfersList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">🚆 交通憑證編輯</h3>
+            <p class="text-xs text-slate-500">如 Haruka、JR Pass、南海電鐵 Rapi:t 等票券與兌換碼</p>
+          </div>
+          <button type="button" onclick="openTransportPassModal()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">+ 新增交通憑證</button>
+        </div>
+        <div id="editorTransportPassesList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-2xs">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">📎 其他憑證與資訊編輯</h3>
+            <p class="text-xs text-slate-500">可放旅平險保單號、網卡 eSIM 序號、緊急聯絡或景點門票</p>
+          </div>
+          <button type="button" onclick="openOtherVoucherModal()" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold transition">+ 新增其他</button>
+        </div>
+        <div id="editorOtherVouchersList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
     </section>
 
     <!-- Editor View 3: Draggable Checklist -->
@@ -522,6 +555,72 @@
     </div>
   </div>
 
+  <!-- Transfer Modal -->
+  <div id="transferModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-3">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md border border-slate-200 p-5">
+      <h3 class="text-base font-bold text-slate-900 mb-3">編輯機場接送</h3>
+      <form id="transferForm" class="space-y-3 text-sm">
+        <input type="hidden" id="editTransferIdx" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="trDir" placeholder="方向（去程送機/回程接機）" required class="rounded-xl border border-slate-300 px-3 py-2" />
+          <input id="trDateTime" placeholder="日期時間（如 12/18 04:00）" class="rounded-xl border border-slate-300 px-3 py-2" />
+        </div>
+        <input id="trRoute" placeholder="接送路線（如 家裡 → 桃園機場二航）" required class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="trVendor" placeholder="車行 / 司機名稱" class="rounded-xl border border-slate-300 px-3 py-2" />
+          <input id="trRef" placeholder="訂單編號 / 電話" class="rounded-xl border border-slate-300 px-3 py-2" />
+        </div>
+        <textarea id="trNote" rows="2" placeholder="備註（如 舉牌地點、行李件數）" class="w-full rounded-xl border border-slate-300 px-3 py-2"></textarea>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeTransferModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-amber-600 text-white font-semibold">儲存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Transport Pass Modal -->
+  <div id="transportPassModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-3">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md border border-slate-200 p-5">
+      <h3 class="text-base font-bold text-slate-900 mb-3">編輯交通憑證</h3>
+      <form id="transportPassForm" class="space-y-3 text-sm">
+        <input type="hidden" id="editTransportPassIdx" />
+        <input id="tpName" placeholder="票券名稱（如 南海電鐵 Rapi:t / Haruka）" required class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="tpDate" placeholder="使用日期（如 12/18）" class="rounded-xl border border-slate-300 px-3 py-2" />
+          <input id="tpRoute" placeholder="區間 / 班次（如 關西機場 → 新今宮）" class="rounded-xl border border-slate-300 px-3 py-2" />
+        </div>
+        <input id="tpRef" placeholder="憑證 / 兌換編號 / QR 碼號" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+        <textarea id="tpNote" rows="2" placeholder="備註（如 換票櫃檯、座位號）" class="w-full rounded-xl border border-slate-300 px-3 py-2"></textarea>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeTransportPassModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white font-semibold">儲存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Other Voucher Modal -->
+  <div id="otherVoucherModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-3">
+    <div class="bg-white rounded-2xl shadow-xl w-full max-w-md border border-slate-200 p-5">
+      <h3 class="text-base font-bold text-slate-900 mb-3">編輯其他憑證與資訊</h3>
+      <form id="otherVoucherForm" class="space-y-3 text-sm">
+        <input type="hidden" id="editOtherVoucherIdx" />
+        <input id="ovTitle" placeholder="標題（如 旅平險保單 / 環球影城門票 / eSIM）" required class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+        <div class="grid grid-cols-2 gap-2">
+          <input id="ovTag" placeholder="標籤（如 保險/門票/網卡）" class="rounded-xl border border-slate-300 px-3 py-2" />
+          <input id="ovDate" placeholder="日期（選填）" class="rounded-xl border border-slate-300 px-3 py-2" />
+        </div>
+        <input id="ovRef" placeholder="序號 / 保單號 / 訂位代號" class="w-full rounded-xl border border-slate-300 px-3 py-2" />
+        <textarea id="ovNote" rows="2" placeholder="備註或緊急聯絡電話" class="w-full rounded-xl border border-slate-300 px-3 py-2"></textarea>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="closeOtherVoucherModal()" class="px-4 py-2 rounded-xl border border-slate-300 text-slate-700">取消</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-slate-800 text-white font-semibold">儲存</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- New Trip Modal -->
   <div id="newTripModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-3">
     <div class="bg-white rounded-2xl shadow-xl w-full max-w-md border border-slate-200 p-5 space-y-4">
@@ -576,6 +675,9 @@
           days: ['2027-01-01'],
           flights: [],
           hotels: [],
+          transfers: [],
+          transportPasses: [],
+          otherVouchers: [],
           items: [
             {
               id: 's1',
@@ -637,6 +739,7 @@
     const HANDLE_KEY = 'latestTripHandle';
     let boundFileHandle = null;
     let lastSavedTimeStr = '';
+    let hasUnsavedChanges = false;
     const isFsaSupported = typeof window.showOpenFilePicker === 'function';
 
     function openSyncDb() {
@@ -703,11 +806,17 @@
       hint.classList.add('hidden');
       ctrls.classList.remove('hidden');
       if (boundFileHandle) {
-        dot.className = 'inline-block w-2 h-2 rounded-full bg-emerald-500';
+        dot.className = hasUnsavedChanges ? 'inline-block w-2 h-2 rounded-full bg-orange-500 animate-pulse' : 'inline-block w-2 h-2 rounded-full bg-emerald-500';
         txt.textContent = `已綁定：${boundFileHandle.name}`;
-        last.textContent = lastSavedTimeStr ? `• 上次寫入 ${lastSavedTimeStr}` : '• 按 Cmd+S / Ctrl+S 直接寫回';
+        last.textContent = hasUnsavedChanges
+          ? '• 有未寫回的變更（請按 Cmd+S / Ctrl+S）'
+          : (lastSavedTimeStr ? `• 上次寫入 ${lastSavedTimeStr}` : '• 按 Cmd+S / Ctrl+S 直接寫回');
         last.classList.remove('hidden');
         btnBind.textContent = '重新綁定';
+        btnSave.textContent = hasUnsavedChanges ? '● 儲存回 JSON' : '一鍵儲存回 JSON';
+        btnSave.className = hasUnsavedChanges
+          ? 'px-2.5 py-1 rounded-md bg-orange-500 hover:bg-orange-600 text-white font-semibold transition flex items-center gap-1 cursor-pointer'
+          : 'px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition flex items-center gap-1 cursor-pointer';
         btnSave.classList.remove('hidden');
         btnUnbind.classList.remove('hidden');
       } else {
@@ -747,20 +856,30 @@
       }
     }
     async function saveDirectlyToBoundJson() {
-      if (!isFsaSupported || !boundFileHandle) return;
+      if (!isFsaSupported || !boundFileHandle) {
+        exportDataJson();
+        return;
+      }
       try {
         const opt = { mode: 'readwrite' };
         let perm = await boundFileHandle.queryPermission(opt);
         if (perm !== 'granted') perm = await boundFileHandle.requestPermission(opt);
-        if (perm !== 'granted') { showToast('未取得寫入權限', '!'); return; }
+        if (perm !== 'granted') {
+          showToast('瀏覽器未授權寫入，已改為下載備份檔', '!');
+          exportDataJson();
+          return;
+        }
         const w = await boundFileHandle.createWritable();
         await w.write(JSON.stringify(state, null, 2));
         await w.close();
+        hasUnsavedChanges = false;
         lastSavedTimeStr = nowHHMM();
         updateSyncBar();
         showToast(`已直接寫回 ${boundFileHandle.name} (${lastSavedTimeStr})`);
       } catch (err) {
-        showToast('寫回失敗，請確認檔案路徑', '!');
+        console.error('saveDirectlyToBoundJson error:', err);
+        showToast('寫回失敗，已自動下載 JSON 備份檔', '!');
+        exportDataJson();
       }
     }
     async function unbindJsonFile() {
@@ -793,7 +912,16 @@
     }
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      hasUnsavedChanges = true;
+      if (typeof updateSyncBar === 'function') updateSyncBar();
     }
+    window.addEventListener('beforeunload', e => {
+      if (boundFileHandle && hasUnsavedChanges) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
     function getActiveTrip() {
       return state.trips.find(t => t.id === state.activeTripId) || state.trips[0];
     }
@@ -824,7 +952,7 @@
       if (/機場|新幹線|haruka|jr|線|tpe|kix|cts|車站|地鐵|巴士|公車|電車|航班|飛機/.test(s)) return '交通';
       if (/check in|check-in|omo5|omo7|飯店|酒店|界|住宿|民宿|旅館|寄放行李/.test(s)) return '住宿';
       if (/午餐|拉麵|麵屋|沾麵|丼|烏龍|蕎麥|壽司|定食|早午餐/.test(s)) return '午餐';
-      if (/晚餐|bistro|居酒屋|燒肉|懷石|餐廳|鍋|會席|燒鳥/.test(s)) return '晚餐';
+      if (/晚餐|bistro|居酒屋|燒肉|懷石|餐廳|鍋|會席/.test(s)) return '晚餐';
       if (/美術館|神社|寺|公園|城|博物館|展望|景點|通|街|運河|神宮/.test(s)) return '景點';
       return '其他';
     }
@@ -837,7 +965,7 @@
     function routeUrlOfDay(items) {
       const places = [];
       for (const it of items) {
-        const q = (it.mapUrl && !/^https?:\/\//.test(it.mapUrl)) ? it.mapUrl.trim() : '';
+        const q = (it.mapUrl && !/^https?:\/\//.test(it.mapUrl)) ? it.mapUrl : it.title.replace(/Check in/gi, '').trim();
         if (q && !places.includes(q)) places.push(q);
       }
       if (places.length < 2) return null;
@@ -848,6 +976,7 @@
     let toastTimer;
     function showToast(msg, icon = '✓') {
       const t = document.getElementById('toast');
+      if (!t) return;
       document.getElementById('toast-message').textContent = msg;
       document.getElementById('toast-icon').textContent = icon;
       t.classList.remove('hidden', 'toast-enter');
@@ -868,7 +997,6 @@
       document.body.removeChild(ta);
     }
 
-    // --- Mode & Tab Switching ---
     function switchMode(mode) {
       appMode = mode;
       const btnE = document.getElementById('modeBtnEditor');
@@ -896,6 +1024,7 @@
       ['itinerary', 'vouchers', 'checklist'].forEach(k => {
         const btn = document.getElementById('editorTab' + k.charAt(0).toUpperCase() + k.slice(1));
         const sec = document.getElementById('editorView' + k.charAt(0).toUpperCase() + k.slice(1));
+        if (!btn || !sec) return;
         if (k === tab) {
           btn.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition bg-white text-slate-900 shadow-2xs';
           sec.classList.remove('hidden');
@@ -1205,6 +1334,9 @@
       const trip = getActiveTrip();
       const flightsEl = document.getElementById('editorFlightsList');
       const hotelsEl = document.getElementById('editorHotelsList');
+      const transfersEl = document.getElementById('editorTransfersList');
+      const passesEl = document.getElementById('editorTransportPassesList');
+      const othersEl = document.getElementById('editorOtherVouchersList');
       if (!flightsEl || !hotelsEl) return;
 
       const flights = trip.flights || [];
@@ -1250,6 +1382,77 @@
             </div>
           </div>
         `).join('');
+
+      if (transfersEl) {
+        const transfers = trip.transfers || [];
+        transfersEl.innerHTML = transfers.length === 0
+          ? '<p class="text-sm text-slate-400 col-span-full py-2">尚無機場接送資訊，請點擊右上角「+ 新增接送」。</p>'
+          : transfers.map((tr, idx) => `
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col justify-between gap-2">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">${esc(tr.direction)}</span>
+                  <span class="text-xs text-slate-500">${esc(tr.dateTime)}</span>
+                </div>
+                <h4 class="font-bold text-slate-900 text-sm">${esc(tr.route)}</h4>
+                ${tr.vendor ? `<p class="text-xs text-slate-600 mt-0.5">${esc(tr.vendor)}</p>` : ''}
+                ${tr.ref ? `<p class="text-xs font-mono text-slate-500 mt-1">訂單/聯絡: ${esc(tr.ref)}</p>` : ''}
+                ${tr.note ? `<p class="text-xs text-slate-500 mt-1">${esc(tr.note)}</p>` : ''}
+              </div>
+              <div class="flex justify-end gap-2 pt-2 border-t border-slate-200/70">
+                <button type="button" onclick="openTransferModal(${idx})" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-medium text-slate-700">編輯</button>
+                <button type="button" onclick="deleteTransfer(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 hover:bg-rose-100 text-xs font-medium text-rose-700">刪除</button>
+              </div>
+            </div>
+          `).join('');
+      }
+
+      if (passesEl) {
+        const passes = trip.transportPasses || [];
+        passesEl.innerHTML = passes.length === 0
+          ? '<p class="text-sm text-slate-400 col-span-full py-2">尚無交通憑證，請點擊右上角「+ 新增交通憑證」。</p>'
+          : passes.map((tp, idx) => `
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col justify-between gap-2">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-100 text-indigo-800">交通憑證</span>
+                  <span class="text-xs text-slate-500">${esc(tp.date)}</span>
+                </div>
+                <h4 class="font-bold text-slate-900 text-sm">${esc(tp.name)}</h4>
+                ${tp.route ? `<p class="text-xs text-slate-600 mt-0.5">${esc(tp.route)}</p>` : ''}
+                ${tp.ref ? `<p class="text-xs font-mono text-slate-500 mt-1">憑證碼: ${esc(tp.ref)}</p>` : ''}
+                ${tp.note ? `<p class="text-xs text-slate-500 mt-1">${esc(tp.note)}</p>` : ''}
+              </div>
+              <div class="flex justify-end gap-2 pt-2 border-t border-slate-200/70">
+                <button type="button" onclick="openTransportPassModal(${idx})" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-medium text-slate-700">編輯</button>
+                <button type="button" onclick="deleteTransportPass(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 hover:bg-rose-100 text-xs font-medium text-rose-700">刪除</button>
+              </div>
+            </div>
+          `).join('');
+      }
+
+      if (othersEl) {
+        const others = trip.otherVouchers || [];
+        othersEl.innerHTML = others.length === 0
+          ? '<p class="text-sm text-slate-400 col-span-full py-2">尚無其他憑證與資訊，請點擊右上角「+ 新增其他」。</p>'
+          : others.map((ov, idx) => `
+            <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4 flex flex-col justify-between gap-2">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-1.5">
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-800">${esc(ov.tag || '其他')}</span>
+                  <span class="text-xs text-slate-500">${esc(ov.date)}</span>
+                </div>
+                <h4 class="font-bold text-slate-900 text-sm">${esc(ov.title)}</h4>
+                ${ov.ref ? `<p class="text-xs font-mono text-slate-500 mt-1">代號/序號: ${esc(ov.ref)}</p>` : ''}
+                ${ov.note ? `<p class="text-xs text-slate-500 mt-1">${esc(ov.note)}</p>` : ''}
+              </div>
+              <div class="flex justify-end gap-2 pt-2 border-t border-slate-200/70">
+                <button type="button" onclick="openOtherVoucherModal(${idx})" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:bg-slate-100 text-xs font-medium text-slate-700">編輯</button>
+                <button type="button" onclick="deleteOtherVoucher(${idx})" class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 hover:bg-rose-100 text-xs font-medium text-rose-700">刪除</button>
+              </div>
+            </div>
+          `).join('');
+      }
     }
 
     function renderEditorChecklist() {
@@ -1634,10 +1837,66 @@
         </div>
       `).join('') || '<p class="text-sm text-slate-400">尚無住宿憑證，請至編輯模式新增。</p>';
 
+      const trHtml = (trip.transfers || []).map(tr => `
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">${esc(tr.direction)}</span>
+            <span class="text-xs font-medium text-slate-500">${esc(tr.dateTime)}</span>
+          </div>
+          <h4 class="text-base font-bold text-slate-900">${esc(tr.route)}</h4>
+          ${tr.vendor ? `<p class="text-sm text-slate-600 mt-1">${esc(tr.vendor)}</p>` : ''}
+          ${tr.ref ? `
+            <div class="mt-3 flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/70 rounded-xl px-3.5 py-2.5">
+              <div class="min-w-0"><p class="text-[11px] font-semibold text-slate-400">訂單編號 / 聯絡電話</p><p class="text-sm font-mono font-bold text-slate-800 truncate">${esc(tr.ref)}</p></div>
+              <button onclick="copyText('${esc(tr.ref)}', '已複製訂單/聯絡')" class="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700">複製</button>
+            </div>
+          ` : ''}
+          ${tr.note ? `<p class="text-xs text-slate-500 mt-3 leading-relaxed">${esc(tr.note)}</p>` : ''}
+        </div>
+      `).join('') || '<p class="text-sm text-slate-400">尚無機場接送資訊，請至編輯模式新增。</p>';
+
+      const tpHtml = (trip.transportPasses || []).map(tp => `
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">交通憑證</span>
+            <span class="text-xs font-medium text-slate-500">${esc(tp.date)}</span>
+          </div>
+          <h4 class="text-base font-bold text-slate-900">${esc(tp.name)}</h4>
+          ${tp.route ? `<p class="text-sm text-slate-600 mt-1">${esc(tp.route)}</p>` : ''}
+          ${tp.ref ? `
+            <div class="mt-3 flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/70 rounded-xl px-3.5 py-2.5">
+              <div class="min-w-0"><p class="text-[11px] font-semibold text-slate-400">憑證 / 兌換編號</p><p class="text-sm font-mono font-bold text-slate-800 truncate">${esc(tp.ref)}</p></div>
+              <button onclick="copyText('${esc(tp.ref)}', '已複製憑證編號')" class="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700">複製</button>
+            </div>
+          ` : ''}
+          ${tp.note ? `<p class="text-xs text-slate-500 mt-3 leading-relaxed">${esc(tp.note)}</p>` : ''}
+        </div>
+      `).join('') || '<p class="text-sm text-slate-400">尚無交通憑證，請至編輯模式新增。</p>';
+
+      const ovHtml = (trip.otherVouchers || []).map(ov => `
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">${esc(ov.tag || '其他')}</span>
+            <span class="text-xs font-medium text-slate-500">${esc(ov.date)}</span>
+          </div>
+          <h4 class="text-base font-bold text-slate-900">${esc(ov.title)}</h4>
+          ${ov.ref ? `
+            <div class="mt-3 flex items-center justify-between gap-2 bg-slate-50 border border-slate-200/70 rounded-xl px-3.5 py-2.5">
+              <div class="min-w-0"><p class="text-[11px] font-semibold text-slate-400">序號 / 保單號 / 代號</p><p class="text-sm font-mono font-bold text-slate-800 truncate">${esc(ov.ref)}</p></div>
+              <button onclick="copyText('${esc(ov.ref)}', '已複製資訊代號')" class="shrink-0 px-3 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-xs font-semibold text-slate-700">複製</button>
+            </div>
+          ` : ''}
+          ${ov.note ? `<p class="text-xs text-slate-500 mt-3 leading-relaxed">${esc(ov.note)}</p>` : ''}
+        </div>
+      `).join('') || '<p class="text-sm text-slate-400">尚無其他憑證與資訊，請至編輯模式新增。</p>';
+
       document.getElementById('reader-view-wallet').innerHTML = `
         <div class="space-y-8">
           <div><h3 class="text-base font-bold text-slate-900 mb-3">✈️ 航班資訊</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-4">${fHtml}</div></div>
           <div><h3 class="text-base font-bold text-slate-900 mb-3">🏨 住宿憑證</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-4">${hHtml}</div></div>
+          <div><h3 class="text-base font-bold text-slate-900 mb-3">🚐 機場接送</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-4">${trHtml}</div></div>
+          <div><h3 class="text-base font-bold text-slate-900 mb-3">🚆 交通憑證</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-4">${tpHtml}</div></div>
+          <div><h3 class="text-base font-bold text-slate-900 mb-3">📎 其他</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-4">${ovHtml}</div></div>
           <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
             <h3 class="text-base font-bold text-slate-900 mb-3">💴 日圓 ⇄ 台幣即時換算</h3>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
@@ -1905,43 +2164,157 @@
     });
     function deleteHotel(idx) { getActiveTrip().hotels.splice(idx, 1); saveState(); renderAll(); showToast('已刪除住宿'); }
 
+    // --- Transfer / Transport Pass / Other Voucher Modals ---
+    function openTransferModal(idx = -1) {
+      document.getElementById('editTransferIdx').value = idx;
+      const list = getActiveTrip().transfers || [];
+      const tr = idx >= 0 ? list[idx] : { direction: '去程送機', dateTime: '', route: '', vendor: '', ref: '', note: '' };
+      document.getElementById('trDir').value = tr.direction || '';
+      document.getElementById('trDateTime').value = tr.dateTime || '';
+      document.getElementById('trRoute').value = tr.route || '';
+      document.getElementById('trVendor').value = tr.vendor || '';
+      document.getElementById('trRef').value = tr.ref || '';
+      document.getElementById('trNote').value = tr.note || '';
+      const m = document.getElementById('transferModal'); m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeTransferModal() { const m = document.getElementById('transferModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    document.getElementById('transferForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const idx = Number(document.getElementById('editTransferIdx').value);
+      const obj = {
+        direction: document.getElementById('trDir').value.trim(),
+        dateTime: document.getElementById('trDateTime').value.trim(),
+        route: document.getElementById('trRoute').value.trim(),
+        vendor: document.getElementById('trVendor').value.trim(),
+        ref: document.getElementById('trRef').value.trim(),
+        note: document.getElementById('trNote').value.trim()
+      };
+      const trip = getActiveTrip();
+      if (!Array.isArray(trip.transfers)) trip.transfers = [];
+      if (idx >= 0) trip.transfers[idx] = obj; else trip.transfers.push(obj);
+      saveState(); closeTransferModal(); renderAll(); showToast('已儲存機場接送資訊');
+    });
+    function deleteTransfer(idx) {
+      const trip = getActiveTrip();
+      if (!Array.isArray(trip.transfers)) trip.transfers = [];
+      trip.transfers.splice(idx, 1); saveState(); renderAll(); showToast('已刪除機場接送');
+    }
+
+    function openTransportPassModal(idx = -1) {
+      document.getElementById('editTransportPassIdx').value = idx;
+      const list = getActiveTrip().transportPasses || [];
+      const tp = idx >= 0 ? list[idx] : { name: '', date: '', route: '', ref: '', note: '' };
+      document.getElementById('tpName').value = tp.name || '';
+      document.getElementById('tpDate').value = tp.date || '';
+      document.getElementById('tpRoute').value = tp.route || '';
+      document.getElementById('tpRef').value = tp.ref || '';
+      document.getElementById('tpNote').value = tp.note || '';
+      const m = document.getElementById('transportPassModal'); m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeTransportPassModal() { const m = document.getElementById('transportPassModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    document.getElementById('transportPassForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const idx = Number(document.getElementById('editTransportPassIdx').value);
+      const obj = {
+        name: document.getElementById('tpName').value.trim(),
+        date: document.getElementById('tpDate').value.trim(),
+        route: document.getElementById('tpRoute').value.trim(),
+        ref: document.getElementById('tpRef').value.trim(),
+        note: document.getElementById('tpNote').value.trim()
+      };
+      const trip = getActiveTrip();
+      if (!Array.isArray(trip.transportPasses)) trip.transportPasses = [];
+      if (idx >= 0) trip.transportPasses[idx] = obj; else trip.transportPasses.push(obj);
+      saveState(); closeTransportPassModal(); renderAll(); showToast('已儲存交通憑證');
+    });
+    function deleteTransportPass(idx) {
+      const trip = getActiveTrip();
+      if (!Array.isArray(trip.transportPasses)) trip.transportPasses = [];
+      trip.transportPasses.splice(idx, 1); saveState(); renderAll(); showToast('已刪除交通憑證');
+    }
+
+    function openOtherVoucherModal(idx = -1) {
+      document.getElementById('editOtherVoucherIdx').value = idx;
+      const list = getActiveTrip().otherVouchers || [];
+      const ov = idx >= 0 ? list[idx] : { title: '', tag: '其他', date: '', ref: '', note: '' };
+      document.getElementById('ovTitle').value = ov.title || '';
+      document.getElementById('ovTag').value = ov.tag || '';
+      document.getElementById('ovDate').value = ov.date || '';
+      document.getElementById('ovRef').value = ov.ref || '';
+      document.getElementById('ovNote').value = ov.note || '';
+      const m = document.getElementById('otherVoucherModal'); m.classList.remove('hidden'); m.classList.add('flex');
+    }
+    function closeOtherVoucherModal() { const m = document.getElementById('otherVoucherModal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+    document.getElementById('otherVoucherForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const idx = Number(document.getElementById('editOtherVoucherIdx').value);
+      const obj = {
+        title: document.getElementById('ovTitle').value.trim(),
+        tag: document.getElementById('ovTag').value.trim(),
+        date: document.getElementById('ovDate').value.trim(),
+        ref: document.getElementById('ovRef').value.trim(),
+        note: document.getElementById('ovNote').value.trim()
+      };
+      const trip = getActiveTrip();
+      if (!Array.isArray(trip.otherVouchers)) trip.otherVouchers = [];
+      if (idx >= 0) trip.otherVouchers[idx] = obj; else trip.otherVouchers.push(obj);
+      saveState(); closeOtherVoucherModal(); renderAll(); showToast('已儲存其他憑證與資訊');
+    });
+    function deleteOtherVoucher(idx) {
+      const trip = getActiveTrip();
+      if (!Array.isArray(trip.otherVouchers)) trip.otherVouchers = [];
+      trip.otherVouchers.splice(idx, 1); saveState(); renderAll(); showToast('已刪除項目');
+    }
+
     // --- Checklist Actions ---
-    function toggleCheck(idx) { getActiveTrip().checklist[idx].done = !getActiveTrip().checklist[idx].done; saveState(); renderAll(); }
-    function updateCheckText(idx, val) { getActiveTrip().checklist[idx].text = val.trim(); saveState(); }
-    function updateCheckCat(idx, val) { getActiveTrip().checklist[idx].category = val; saveState(); }
-    function updateCheckPriority(idx, val) { getActiveTrip().checklist[idx].priority = val; saveState(); renderAll(); }
-    function deleteCheck(idx) { getActiveTrip().checklist.splice(idx, 1); saveState(); renderAll(); }
+    function ensureChecklist(trip) {
+      if (!Array.isArray(trip.checklist)) trip.checklist = [];
+      return trip.checklist;
+    }
+    function toggleCheck(idx) { const list = ensureChecklist(getActiveTrip()); if (list[idx]) { list[idx].done = !list[idx].done; saveState(); renderAll(); } }
+    function updateCheckText(idx, val) { const list = ensureChecklist(getActiveTrip()); if (list[idx]) { list[idx].text = val.trim(); saveState(); } }
+    function updateCheckCat(idx, val) { const list = ensureChecklist(getActiveTrip()); if (list[idx]) { list[idx].category = val; saveState(); } }
+    function updateCheckPriority(idx, val) { const list = ensureChecklist(getActiveTrip()); if (list[idx]) { list[idx].priority = val; saveState(); renderAll(); } }
+    function deleteCheck(idx) { const list = ensureChecklist(getActiveTrip()); list.splice(idx, 1); saveState(); renderAll(); }
     function sortChecklistByPriority() {
-      getActiveTrip().checklist.sort((a, b) => (a.done !== b.done ? (a.done ? 1 : -1) : PRIORITY_CFG[a.priority].rank - PRIORITY_CFG[b.priority].rank));
+      const list = ensureChecklist(getActiveTrip());
+      list.sort((a, b) => (a.done !== b.done ? (a.done ? 1 : -1) : (PRIORITY_CFG[a.priority]?.rank || 2) - (PRIORITY_CFG[b.priority]?.rank || 2)));
       saveState(); renderAll(); showToast('已依重要程度排序');
     }
     function clearCompletedChecklist() {
-      const t = getActiveTrip(); t.checklist = t.checklist.filter(x => !x.done);
+      const t = getActiveTrip(); t.checklist = ensureChecklist(t).filter(x => !x.done);
       saveState(); renderAll(); showToast('已清除已完成項目');
     }
     function addChecklistItemFromEditor(e) {
       e.preventDefault();
-      const t = getActiveTrip();
-      t.checklist.unshift({
+      const textEl = document.getElementById('editorCheckText');
+      const text = textEl.value.trim();
+      if (!text) return;
+      const list = ensureChecklist(getActiveTrip());
+      list.unshift({
         id: 'ck_' + Date.now(),
         category: document.getElementById('editorCheckCat').value,
-        text: document.getElementById('editorCheckText').value.trim(),
+        text,
         priority: document.getElementById('editorCheckPriority').value,
         done: false
       });
-      document.getElementById('editorCheckText').value = '';
+      textEl.value = '';
       saveState(); renderAll(); showToast('已新增項目');
     }
     function addChecklistItemFromReader(e) {
       e.preventDefault();
-      const t = getActiveTrip();
-      t.checklist.push({
+      const textEl = document.getElementById('readerCheckText');
+      const text = textEl.value.trim();
+      if (!text) return;
+      const list = ensureChecklist(getActiveTrip());
+      list.push({
         id: 'ck_' + Date.now(),
         category: document.getElementById('readerCheckCat').value,
-        text: document.getElementById('readerCheckText').value.trim(),
+        text,
         priority: 'medium',
         done: false
       });
+      textEl.value = '';
       saveState(); renderAll(); showToast('已新增至清單');
     }
 
