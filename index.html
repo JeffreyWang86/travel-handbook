@@ -1756,7 +1756,12 @@
       const activeStops = [];
       const altSelectors = [];
       groupBuckets.forEach(g => {
-        const mapped = g.items.filter(it => (it.mapUrl || '').trim() !== '' && !/^https?:\/\//.test(it.mapUrl.trim()));
+                const mapped = g.items.filter(it => {
+          const rawMap = (it.mapUrl || '').trim();
+          if (/^https?:\/\//.test(rawMap)) return false;
+          return rawMap !== '' || (it.title || '').trim() !== '';
+        });
+
         if (mapped.length === 0) return;
         const choiceKey = `${curDate}_${g.startTimeDisplay}`;
         let chosen = mapped[0];
@@ -1774,7 +1779,9 @@
                 </button>`).join('')}
             </div>`);
         }
-        const q = chosen.mapUrl.trim();
+                const q = ((chosen.mapUrl || '').trim()) || chosen.title.replace(/（[^）]*）/g, '').replace(/\([^)]*\)/g, '').trim();
+        if (!q) return;
+
         if (activeStops.length === 0 || activeStops[activeStops.length - 1].query !== q) {
           activeStops.push({ title: chosen.title, query: q });
         }
