@@ -1004,6 +1004,41 @@
     // ==========================================
     // RENDER: 編輯模式 (Editor Mode)
     // ==========================================
+    function updateEventField(id, field, value) {
+      const trip = getActiveTrip();
+      const item = (trip.items || []).find(it => it.id === id);
+      if (!item) return;
+      if (field === 'timeRange') {
+        const parts = String(value || '').split(/[-–~]/).map(s => s.trim());
+        item.startTime = parts[0] || item.startTime || '09:00';
+        item.endTime = parts[1] || '';
+      } else {
+        item[field] = String(value || '').trim();
+      }
+      saveState();
+      if (field === 'category' || field === 'timeRange') {
+        renderEditorItinerary();
+      }
+    }
+
+    function deleteEventDirect(id) {
+      const trip = getActiveTrip();
+      trip.items = (trip.items || []).filter(i => i.id !== id);
+      saveState();
+      renderAll();
+      showToast('已刪除此行程');
+    }
+
+    function deleteDayFromActiveTrip(dateStr) {
+      const trip = getActiveTrip();
+      trip.days = (trip.days || []).filter(d => d !== dateStr);
+      trip.items = (trip.items || []).filter(i => i.date !== dateStr);
+      readerDayIdx = 0;
+      saveState();
+      renderAll();
+      showToast(`已刪除 ${formatDateLabel(dateStr)} 及其行程`);
+    }
+
     function renderEditorItinerary() {
       const trip = getActiveTrip();
       const filterCat = document.getElementById('filterCategory').value;
@@ -1030,6 +1065,7 @@
                   <button type="button" onclick="sortDayItemsByTime('${dateStr}')" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-slate-400 text-xs font-medium text-slate-600" title="恢復依開始時間排序">依時間排序</button>
                   ${routeUrl ? `<a href="${routeUrl}" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 hover:border-sky-400 text-xs font-medium text-sky-700">當日路線串接</a>` : ''}
                   <button type="button" onclick="openAddEventModal('${dateStr}')" class="px-2.5 py-1 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-medium">+ 新增當日行程</button>
+                  <button type="button" onclick="deleteDayFromActiveTrip('${dateStr}')" class="px-2.5 py-1 rounded-lg bg-white border border-rose-200 hover:bg-rose-50 text-rose-600 text-xs font-medium" title="刪除此日與當天行程">刪除本日</button>
                 </div>
               </div>
             </td>
@@ -1044,6 +1080,7 @@
                 <button type="button" onclick="sortDayItemsByTime('${dateStr}')" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-[11px] font-medium text-slate-600">排序</button>
                 ${routeUrl ? `<a href="${routeUrl}" target="_blank" class="px-2 py-1 rounded-lg bg-white border border-slate-300 text-[11px] font-medium text-sky-700">路線</a>` : ''}
                 <button type="button" onclick="openAddEventModal('${dateStr}')" class="px-2.5 py-1 rounded-lg bg-orange-500 text-white text-[11px] font-semibold">+ 新增</button>
+                <button type="button" onclick="deleteDayFromActiveTrip('${dateStr}')" class="px-2 py-1 rounded-lg bg-white border border-rose-200 text-rose-600 text-[11px] font-medium">刪日</button>
               </div>
             </div>
             <div class="divide-y divide-slate-100">
@@ -1067,19 +1104,36 @@
             const bufBadge = item.bufferMinutes > 0
               ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-medium ml-1.5 ${tight ? 'bg-rose-100 text-rose-700 border border-rose-200' : 'bg-slate-100 text-slate-600'}">${tight ? '⚠ ' : ''}預留 ${item.bufferMinutes}m</span>`
               : '';
+            const cats = ['交通', '住宿', '午餐', '晚餐', '景點', '其他'];
 
             tHtml += `
               <tr draggable="true" data-event-id="${item.id}" data-event-date="${dateStr}" class="event-row hover:bg-slate-50 transition">
                 <td class="drag-handle text-center text-slate-300 hover:text-orange-500 select-none py-2.5 px-1 text-base leading-none" title="按住拖曳上下調整順序">⋮⋮</td>
                 ${i === 0 ? `<td rowspan="${dayItems.length}" class="date-cell-bg text-center font-bold px-2 py-3 text-slate-800 align-middle whitespace-nowrap">${dLabel}</td>` : ''}
-                <td class="text-center font-mono text-xs sm:text-sm py-2.5 px-2 whitespace-nowrap">${esc(timeTxt)}</td>
-                <td class="py-2.5 px-3 font-medium text-slate-900">${esc(item.title)}${bufBadge}</td>
-                <td class="${meta.tableBg} text-center font-semibold text-xs sm:text-sm py-2.5 px-2 text-slate-800">${esc(item.category)}</td>
-                <td class="py-2.5 px-3 text-slate-600 text-xs sm:text-sm">${esc(item.notes)}</td>
-                <td class="py-2.5 px-2 text-center text-xs text-slate-700">${esc(item.ticket)}</td>
-                <td class="py-2 px-2 text-center whitespace-nowrap">
-                  <a href="${mUrl}" target="_blank" rel="noopener" class="inline-block p-1.5 rounded-lg text-sky-600 hover:bg-sky-50" title="開啟 Google Maps">📍</a>
-                  <button type="button" onclick="openEditEventModal('${item.id}')" class="px-2 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-orange-100 hover:text-orange-700">編輯</button>
+                <td class="text-center py-1.5 px-1.5 whitespace-nowrap">
+                  <input type="text" value="${esc(timeTxt)}" onblur="updateEventField('${item.id}','timeRange',this.value)" class="w-full max-w-[116px] text-center font-mono text-xs sm:text-sm bg-transparent border border-transparent hover:border-slate-300 focus:border-orange-400 focus:bg-white rounded-md px-1 py-1 focus:outline-none" title="格式：09:00 或 09:00-10:30" />
+                </td>
+                <td class="py-1.5 px-2 font-medium text-slate-900">
+                  <div class="flex items-center gap-1 flex-wrap sm:flex-nowrap">
+                    <input type="text" value="${esc(item.title)}" onblur="updateEventField('${item.id}','title',this.value)" class="flex-1 min-w-[120px] bg-transparent border border-transparent hover:border-slate-300 focus:border-orange-400 focus:bg-white rounded-md px-1.5 py-1 text-sm focus:outline-none" />
+                    <span class="shrink-0">${bufBadge}</span>
+                  </div>
+                </td>
+                <td class="${meta.tableBg} text-center font-semibold text-xs sm:text-sm py-1.5 px-1 text-slate-800">
+                  <select onchange="updateEventField('${item.id}','category',this.value)" class="w-full bg-transparent text-center font-semibold focus:outline-none cursor-pointer">
+                    ${cats.map(c => `<option value="${c}" ${item.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+                  </select>
+                </td>
+                <td class="py-1.5 px-2 text-slate-600 text-xs sm:text-sm">
+                  <input type="text" value="${esc(item.notes)}" placeholder="點擊輸入備註..." onblur="updateEventField('${item.id}','notes',this.value)" class="w-full bg-transparent border border-transparent hover:border-slate-300 focus:border-orange-400 focus:bg-white rounded-md px-1.5 py-1 text-xs sm:text-sm focus:outline-none" />
+                </td>
+                <td class="py-1.5 px-1.5 text-center text-xs text-slate-700">
+                  <input type="text" value="${esc(item.ticket)}" placeholder="狀態" onblur="updateEventField('${item.id}','ticket',this.value)" class="w-full text-center bg-transparent border border-transparent hover:border-slate-300 focus:border-orange-400 focus:bg-white rounded-md px-1 py-1 text-xs focus:outline-none" />
+                </td>
+                <td class="py-1.5 px-1.5 text-center whitespace-nowrap">
+                  <a href="${mUrl}" target="_blank" rel="noopener" class="inline-block p-1 rounded-lg text-sky-600 hover:bg-sky-50" title="開啟 Google Maps">📍</a>
+                  <button type="button" onclick="openEditEventModal('${item.id}')" class="px-1.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-orange-100 hover:text-orange-700" title="進階編輯（日期/滑桿/緩衝）">編輯</button>
+                  <button type="button" onclick="deleteEventDirect('${item.id}')" class="px-1.5 py-1 rounded-lg text-xs font-medium text-rose-600 hover:bg-rose-50" title="刪除此行程">🗑</button>
                 </td>
               </tr>
             `;
@@ -1098,6 +1152,7 @@
                   <div class="flex gap-1 shrink-0">
                     <a href="${mUrl}" target="_blank" class="p-1.5 rounded-lg bg-sky-50 text-sky-600 text-xs">📍</a>
                     <button type="button" onclick="openEditEventModal('${item.id}')" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-medium">編輯</button>
+                    <button type="button" onclick="deleteEventDirect('${item.id}')" class="px-2 py-1 rounded-lg bg-rose-50 text-rose-600 text-xs font-medium">🗑</button>
                   </div>
                 </div>
                 ${(item.notes || item.ticket) ? `<div class="flex justify-between gap-2 text-xs text-slate-500"><span>${esc(item.notes)}</span>${item.ticket ? `<span class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-700">${esc(item.ticket)}</span>` : ''}</div>` : ''}
