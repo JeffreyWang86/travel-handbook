@@ -79,8 +79,14 @@
       <div class="flex flex-wrap items-center justify-between lg:justify-start gap-2.5">
         <div class="flex items-center gap-2 shrink-0">
           <div class="w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-2xs">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+            <!-- 展開式旅遊手札 SVG 圖示 -->
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4a2 2 0 0 1-2-2V6Z"/>
+              <path d="M22 6a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6a2 2 0 0 0 2-2V6Z"/>
+              <path d="M6 8h2"/>
+              <path d="M6 12h2"/>
+              <path d="M16 8h2"/>
+              <path d="M16 12h2"/>
             </svg>
           </div>
           <div class="leading-tight">
@@ -120,7 +126,7 @@
           <label class="cursor-pointer px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition flex items-center gap-1" title="匯入 JSON 同步">
             <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
             <span class="hidden md:inline">匯入 JSON</span>
-            <input type="file" accept=".json,application/json" onchange="importDataJson(event)" class="hidden" />
+            <input type="file" accept=".json,.txt,application/json,text/plain" onchange="importDataJson(event)" class="hidden" />
           </label>
         </div>
       </div>
@@ -279,6 +285,7 @@
             <option value="衣物">衣物</option>
             <option value="電器">電器</option>
             <option value="伴手禮清單">伴手禮清單</option>
+            <option value="其他">其他</option>
           </select>
           <input id="editorCheckText" type="text" required placeholder="輸入要確認的項目..." class="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
           <select id="editorCheckPriority" class="rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700">
@@ -303,8 +310,13 @@
       <div class="p-5 border-b border-slate-100">
         <div class="flex items-center gap-2.5 text-slate-800 mb-3">
           <div class="w-8 h-8 rounded-xl bg-slate-900 text-white flex items-center justify-center shadow-2xs">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/>
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 6a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4a2 2 0 0 1-2-2V6Z"/>
+              <path d="M22 6a2 2 0 0 0-2-2h-6a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6a2 2 0 0 0 2-2V6Z"/>
+              <path d="M6 8h2"/>
+              <path d="M6 12h2"/>
+              <path d="M16 8h2"/>
+              <path d="M16 12h2"/>
             </svg>
           </div>
           <div>
@@ -532,7 +544,7 @@
   <div id="resetModal" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-100">
       <h3 class="text-base font-bold text-slate-900 mb-2">確定要重置資料嗎？</h3>
-      <p class="text-sm text-slate-500 mb-5 leading-relaxed">這將會清除所有自訂的行程修改、憑證與清單打勾狀態，並恢復成預設的兩組 2027 年行程。</p>
+      <p class="text-sm text-slate-500 mb-5 leading-relaxed">這將會清除所有自訂的行程修改、憑證與清單打勾狀態，並恢復成預設範本資料。</p>
       <div class="flex items-center justify-end gap-2.5">
         <button type="button" onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">取消</button>
         <button type="button" onclick="confirmResetData()" class="px-4 py-2 rounded-xl text-sm font-medium bg-rose-600 text-white hover:bg-rose-700">確定重置</button>
@@ -552,6 +564,7 @@
   <script>
     const STORAGE_KEY = 'travel_planner_unified_v1';
 
+    // 空殼範本（不含任何個人行程資料，可直接部署至公開 GitHub Pages）
     const DEFAULT_DATA = {
       activeTripId: 'sample-trip',
       trips: [
@@ -606,10 +619,13 @@
 
     // App UI state
     let state = loadState();
-    let appMode = 'editor'; // 'editor' | 'reader'
-    let editorSubTab = 'itinerary'; // 'itinerary' | 'vouchers' | 'checklist'
-    let readerSubTab = 'timeline'; // 'timeline' | 'wallet' | 'checklist' | 'data'
+    let appMode = 'reader'; // 預設打開旅途手冊方便預覽
+    let editorSubTab = 'itinerary';
+    let readerSubTab = 'timeline';
     let readerDayIdx = 0;
+    let routeChoices = {};
+    let fxRate = 0.215;
+    let fxJpy = 1000;
     let dragSrcIndex = null;
     let eventDragId = null;
     let eventDragDate = null;
@@ -806,9 +822,9 @@
     function detectCategory(title) {
       const s = (title || '').toLowerCase();
       if (/機場|新幹線|haruka|jr|線|tpe|kix|cts|車站|地鐵|巴士|公車|電車|航班|飛機/.test(s)) return '交通';
-      if (/check in|check-in|omo5|飯店|酒店|界|住宿|民宿|旅館|寄放行李/.test(s)) return '住宿';
+      if (/check in|check-in|omo5|omo7|飯店|酒店|界|住宿|民宿|旅館|寄放行李/.test(s)) return '住宿';
       if (/午餐|拉麵|麵屋|沾麵|丼|烏龍|蕎麥|壽司|定食|早午餐/.test(s)) return '午餐';
-      if (/晚餐|bistro|居酒屋|燒肉|懷石|餐廳|鍋|會席/.test(s)) return '晚餐';
+      if (/晚餐|bistro|居酒屋|燒肉|懷石|餐廳|鍋|會席|燒鳥/.test(s)) return '晚餐';
       if (/美術館|神社|寺|公園|城|博物館|展望|景點|通|街|運河|神宮/.test(s)) return '景點';
       return '其他';
     }
@@ -821,8 +837,7 @@
     function routeUrlOfDay(items) {
       const places = [];
       for (const it of items) {
-        if (it.category === '交通') continue;
-        const q = (it.mapUrl && !/^https?:\/\//.test(it.mapUrl)) ? it.mapUrl : it.title.replace(/Check in/gi, '').trim();
+        const q = (it.mapUrl && !/^https?:\/\//.test(it.mapUrl)) ? it.mapUrl.trim() : '';
         if (q && !places.includes(q)) places.push(q);
       }
       if (places.length < 2) return null;
@@ -895,6 +910,21 @@
       readerSubTab = tab;
       renderReader();
       window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function setRouteChoice(dayKey, timeKey, itemId) {
+      routeChoices[`${dayKey}_${timeKey}`] = itemId;
+      renderReader();
+    }
+
+    function updateFxCalc() {
+      const rateEl = document.getElementById('fxRateInput');
+      const jpyEl = document.getElementById('fxJpyInput');
+      const outEl = document.getElementById('fxTwdOutput');
+      if (!rateEl || !jpyEl || !outEl) return;
+      fxRate = parseFloat(rateEl.value) || 0.215;
+      fxJpy = parseFloat(jpyEl.value) || 0;
+      outEl.textContent = `NT$ ${Math.round(fxJpy * fxRate).toLocaleString()}`;
     }
 
     // --- Global Render ---
@@ -1081,7 +1111,6 @@
       tbody.innerHTML = tHtml;
       mobile.innerHTML = mHtml;
 
-      // Bind HTML5 Drag and Drop on desktop table rows
       document.querySelectorAll('.event-row').forEach(row => {
         row.addEventListener('dragstart', e => {
           eventDragId = row.dataset.eventId;
@@ -1117,7 +1146,6 @@
       });
     }
 
-    // 渲染「編輯模式」的航班與住宿憑證列表
     function renderEditorVouchers() {
       const trip = getActiveTrip();
       const flightsEl = document.getElementById('editorFlightsList');
@@ -1169,7 +1197,6 @@
         `).join('');
     }
 
-    // 渲染「編輯模式」的可拖曳行前確認清單
     function renderEditorChecklist() {
       const trip = getActiveTrip();
       const ul = document.getElementById('editorChecklistContainer');
@@ -1181,7 +1208,7 @@
         return;
       }
 
-      const cats = ['證件 / 網卡', '衣物', '電器', '伴手禮清單'];
+      const cats = ['證件 / 網卡', '衣物', '電器', '伴手禮清單', '其他'];
       ul.innerHTML = list.map((item, idx) => {
         const pCfg = PRIORITY_CFG[item.priority] || PRIORITY_CFG.medium;
         return `
@@ -1242,7 +1269,6 @@
       const first = days[0] ? days[0].replaceAll('-', '/') : '';
       const last = days[days.length - 1] ? days[days.length - 1].replaceAll('-', '/') : '';
 
-      // Navs
       document.getElementById('reader-desktop-nav').innerHTML = READER_TABS.map(t => {
         const active = readerSubTab === t.id;
         return `<button onclick="switchReaderTab('${t.id}')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition ${active ? 'bg-slate-900 text-white shadow-sm' : 'text-slate-600 hover:bg-slate-100'}">${t.icon}<span>${t.label}</span></button>`;
@@ -1252,7 +1278,6 @@
         return `<button onclick="switchReaderTab('${t.id}')" class="flex flex-col items-center justify-center gap-1 ${active ? 'text-slate-900 font-semibold' : 'text-slate-400'}">${t.icon}<span class="text-[11px] leading-none">${t.short}</span></button>`;
       }).join('');
 
-      // Header
       document.getElementById('reader-trip-header').innerHTML = `
         <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
           <div>
@@ -1275,6 +1300,16 @@
       if (readerSubTab === 'data') renderReaderData();
     }
 
+    function renderReaderActionButtons(ev) {
+      const isFood = ev.category === '午餐' || ev.category === '晚餐';
+      const q = (ev.mapUrl && !/^https?:\/\//.test(ev.mapUrl) ? ev.mapUrl : ev.title || '').trim();
+      const mapBtn = `<a href="${mapUrlOf(ev)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/80 px-2.5 py-1.5 rounded-lg transition">開啟 Google Maps</a>`;
+      const tabelogBtn = (isFood && q)
+        ? `<a href="https://tabelog.com/rstLst/?vs=1&sa=&sk=${encodeURIComponent(q)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-semibold text-orange-800 bg-orange-50 hover:bg-orange-100 border border-orange-200 px-2.5 py-1.5 rounded-lg transition">🍽️ Tabelog 評價</a>`
+        : '';
+      return `<div class="flex flex-wrap items-center gap-1.5">${tabelogBtn}${mapBtn}</div>`;
+    }
+
     function renderReaderTimeline(trip, days) {
       if (readerDayIdx >= days.length) readerDayIdx = 0;
       const curDate = days[readerDayIdx];
@@ -1285,16 +1320,12 @@
         return `<button onclick="readerDayIdx=${idx};renderReader();" class="shrink-0 px-4 py-2 rounded-xl text-sm font-medium transition border ${active ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-white text-slate-600 border-slate-200/80 hover:border-slate-300'}"><span class="font-bold">Day ${idx + 1}</span><span class="text-xs opacity-80 ml-1">${formatDateLabel(d)}</span></button>`;
       }).join('');
 
-      // Smart 3-tier backup/option grouping:
-      // Priority 1: Explicit tag in notes (`#標籤` or `[群組:名稱]` / `[備案:名稱]`)
-      // Priority 2: Normalized main title (stripping `（...）` or `(...)`)
-      // Priority 3: Exact same start time
+      // Smart 3-tier backup/option grouping
       const tagGroups = new Map();
       const titleGroups = new Map();
       const timeGroupsMap = new Map();
       const groupBuckets = [];
 
-      // Count normalized titles (among items without explicit tags) so singletons don't falsely group
       const titleCounts = {};
       dayItems.forEach(ev => {
         if (!extractExplicitGroupTag(ev.notes)) {
@@ -1335,12 +1366,71 @@
         timeGroupsMap.get(timeKey).items.push(ev);
       });
 
-      // Compute earliest start time for each group and sort chronologically
-      // Compute earliest start time for display without overriding manual order from editor mode
       groupBuckets.forEach(g => {
         g.earliestMins = Math.min(...g.items.map(it => timeToMins(it.startTime)));
         g.startTimeDisplay = minsToTime(g.earliestMins);
       });
+
+      // 當日行程路線地圖（含同時間備案切換）
+      const activeStops = [];
+      const altSelectors = [];
+      groupBuckets.forEach(g => {
+        const mapped = g.items.filter(it => (it.mapUrl || '').trim() !== '' && !/^https?:\/\//.test(it.mapUrl.trim()));
+        if (mapped.length === 0) return;
+        const choiceKey = `${curDate}_${g.startTimeDisplay}`;
+        let chosen = mapped[0];
+        if (mapped.length > 1) {
+          const savedId = routeChoices[choiceKey];
+          chosen = mapped.find(x => x.id === savedId) || mapped[0];
+          altSelectors.push(`
+            <div class="flex items-center flex-wrap gap-1.5 text-xs">
+              <span class="font-bold text-slate-600 tabular-nums">${esc(g.startTimeDisplay)} 路線選擇：</span>
+              ${mapped.map(opt => `
+                <button type="button" onclick="setRouteChoice('${curDate}','${esc(g.startTimeDisplay)}','${opt.id}')"
+                  class="px-2.5 py-1 rounded-lg font-semibold transition ${opt.id === chosen.id ? 'bg-slate-900 text-white' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'}">
+                  ${esc(opt.title)}
+                </button>`).join('')}
+            </div>`);
+        }
+        const q = chosen.mapUrl.trim();
+        if (activeStops.length === 0 || activeStops[activeStops.length - 1].query !== q) {
+          activeStops.push({ title: chosen.title, query: q });
+        }
+      });
+
+      let multiRouteUrl = '#';
+      if (activeStops.length >= 2) {
+        const origin = encodeURIComponent(activeStops[0].query);
+        const dest = encodeURIComponent(activeStops[activeStops.length - 1].query);
+        const wps = activeStops.slice(1, -1).slice(0, 8).map(s => encodeURIComponent(s.query)).join('|');
+        multiRouteUrl = `https://www.google.com/maps/dir/?api=1&origin=${origin}&destination=${dest}${wps ? '&waypoints=' + wps : ''}`;
+      } else if (activeStops.length === 1) {
+        multiRouteUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(activeStops[0].query)}`;
+      }
+
+      const routeCardHtml = activeStops.length > 0 ? `
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-2xs mb-5 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-sm sm:text-base font-bold text-slate-900">🗺️ 當日行程路線地圖</h4>
+              <p class="text-[11px] text-slate-500">依時間順序自動串接 ${activeStops.length} 個地點（含車站／機場）</p>
+            </div>
+            <a href="${multiRouteUrl}" target="_blank" rel="noopener" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-2xs transition">
+              開啟 Google Maps 連線路線 ↗
+            </a>
+          </div>
+          ${altSelectors.length ? `<div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200/80 space-y-1.5">${altSelectors.join('')}</div>` : ''}
+          <div class="flex items-center flex-wrap gap-1.5 text-xs">
+            ${activeStops.map((s, idx) => `
+              <span class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-orange-50 border border-orange-200/80 text-orange-950 font-medium">
+                <span class="w-4 h-4 rounded-full bg-orange-500 text-white text-[10px] flex items-center justify-center font-bold">${idx + 1}</span>
+                ${esc(s.title)}
+              </span>
+              ${idx < activeStops.length - 1 ? '<span class="text-slate-400 font-bold">→</span>' : ''}
+            `).join('')}
+          </div>
+        </div>
+      ` : '';
 
       const cards = groupBuckets.length === 0
         ? `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-400">本日尚無行程，請切換至「編輯模式」新增。</div>`
@@ -1357,12 +1447,12 @@
                   </div>
                   <div class="bg-white rounded-2xl border border-slate-200/80 p-4 sm:p-5 shadow-2xs hover:shadow-sm transition">
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                      <div class="flex items-center gap-2">
+                      <div class="flex items-center flex-wrap gap-2">
                         <span class="font-bold text-slate-900 text-sm sm:text-base tabular-nums">${esc(tDisp)}</span>
                         <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold ${meta.readerBg} ${meta.readerText}">${esc(ev.category)}</span>
                         ${ev.ticket ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-medium">${esc(ev.ticket)}</span>` : ''}
                       </div>
-                      <a href="${mapUrlOf(ev)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/80 px-2.5 py-1.5 rounded-lg transition">開啟 Google Maps</a>
+                      ${renderReaderActionButtons(ev)}
                     </div>
                     <h4 class="text-base font-bold text-slate-900 leading-snug">${esc(ev.title)}</h4>
                     ${ev.bufferMinutes > 0 ? `<p class="text-xs text-slate-500 mt-1">⏱ 建議交通預留緩衝：${ev.bufferMinutes} 分鐘</p>` : ''}
@@ -1392,7 +1482,7 @@
                       <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold ${meta.readerBg} ${meta.readerText}">${esc(ev.category)}</span>
                       ${ev.ticket ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 font-medium">${esc(ev.ticket)}</span>` : ''}
                     </div>
-                    <a href="${mapUrlOf(ev)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/80 px-2.5 py-1.5 rounded-lg transition">開啟 Google Maps</a>
+                    ${renderReaderActionButtons(ev)}
                   </div>
                   <h4 class="text-base font-bold text-slate-900 leading-snug">${esc(ev.title)}</h4>
                   ${ev.bufferMinutes > 0 ? `<p class="text-xs text-slate-500 mt-1">⏱ 建議交通預留緩衝：${ev.bufferMinutes} 分鐘</p>` : ''}
@@ -1424,6 +1514,7 @@
 
       document.getElementById('reader-view-timeline').innerHTML = `
         <div class="flex gap-2 overflow-x-auto no-scrollbar pb-2 mb-5">${pills}</div>
+        ${routeCardHtml}
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
           <div class="lg:col-span-2">
             <div class="mb-4 flex items-center justify-between">
@@ -1492,6 +1583,23 @@
         <div class="space-y-8">
           <div><h3 class="text-base font-bold text-slate-900 mb-3">✈️ 航班資訊</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-4">${fHtml}</div></div>
           <div><h3 class="text-base font-bold text-slate-900 mb-3">🏨 住宿憑證</h3><div class="grid grid-cols-1 md:grid-cols-2 gap-4">${hHtml}</div></div>
+          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-2xs">
+            <h3 class="text-base font-bold text-slate-900 mb-3">💴 日圓 ⇄ 台幣即時換算</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">匯率 (1 JPY = ? TWD)</label>
+                <input id="fxRateInput" type="number" step="0.001" value="${fxRate}" oninput="updateFxCalc()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-slate-500 mb-1">日圓金額 (JPY)</label>
+                <input id="fxJpyInput" type="number" value="${fxJpy}" oninput="updateFxCalc()" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm font-semibold" />
+              </div>
+              <div class="bg-slate-900 text-white rounded-xl px-4 py-2 text-center">
+                <div class="text-[11px] text-slate-300">約合台幣</div>
+                <div id="fxTwdOutput" class="text-lg font-bold tabular-nums">NT$ ${Math.round(fxJpy * fxRate).toLocaleString()}</div>
+              </div>
+            </div>
+          </div>
         </div>
       `;
     }
@@ -1500,7 +1608,7 @@
       const items = trip.checklist || [];
       const done = items.filter(i => i.done).length;
       const pct = items.length ? Math.round((done / items.length) * 100) : 0;
-      const cats = ['證件 / 網卡', '衣物', '電器', '伴手禮清單'];
+      const cats = ['證件 / 網卡', '衣物', '電器', '伴手禮清單', '其他'];
 
       const grouped = cats.map(c => {
         const sub = items.map((it, origIdx) => ({ ...it, origIdx })).filter(it => it.category === c);
@@ -1558,14 +1666,14 @@
             </div>
             <label class="block w-full text-center py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-semibold transition cursor-pointer">
               選擇 JSON 檔案匯入
-              <input type="file" accept=".json,application/json" onchange="importDataJson(event)" class="hidden" />
+              <input type="file" accept=".json,.txt,application/json,text/plain" onchange="importDataJson(event)" class="hidden" />
             </label>
           </div>
         </div>
         <div class="mt-4 bg-white rounded-2xl border border-rose-200/70 p-5 shadow-2xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
             <h4 class="text-sm font-bold text-rose-700">重置為預設資料</h4>
-            <p class="text-xs text-slate-500 mt-0.5">清除所有本機修改與清單狀態，還原成預設的京都與北海道行程。</p>
+            <p class="text-xs text-slate-500 mt-0.5">清除所有本機修改與清單狀態，還原成預設範本資料。</p>
           </div>
           <button onclick="openResetModal()" class="shrink-0 px-4 py-2 rounded-xl border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-semibold">重置資料</button>
         </div>
@@ -1590,7 +1698,7 @@
       manualCatOverride = false;
       document.getElementById('eventModalTitle').textContent = '新增行程';
       document.getElementById('editEventId').value = '';
-      document.getElementById('editEventDate').value = dateStr || getSortedDays(trip)[0] || '2027-02-24';
+      document.getElementById('editEventDate').value = dateStr || getSortedDays(trip)[0] || '2026-12-18';
       document.getElementById('editStartTime').value = '10:00';
       document.getElementById('startTimeSlider').value = 600;
       document.getElementById('toggleEndTime').checked = false;
@@ -1786,7 +1894,7 @@
     function addDayToActiveTrip() {
       const t = getActiveTrip();
       const days = getSortedDays(t);
-      const last = days[days.length - 1] || '2027-02-24';
+      const last = days[days.length - 1] || '2026-12-18';
       const d = new Date(last + 'T00:00:00'); d.setDate(d.getDate() + 1);
       const next = d.toISOString().slice(0, 10);
       t.days.push(next); t.days.sort();
@@ -1850,7 +1958,7 @@
         if (h) boundFileHandle = h;
       }
       updateSyncBar();
-      switchMode('editor');
+      switchMode('reader');
     })();
   </script>
 </body>
