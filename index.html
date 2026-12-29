@@ -133,7 +133,7 @@
     </div>
 
     <!-- Cloud Sync Control Bar (File System Access API) -->
-    <div class="border-t border-slate-200/80 bg-slate-50/90">
+    <div id="cloudSyncBar" class="border-t border-slate-200/80 bg-slate-50/90">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 py-1.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
         <div class="flex flex-wrap items-center gap-2">
           <span id="syncStatusDot" class="inline-block w-2 h-2 rounded-full bg-slate-400"></span>
@@ -146,6 +146,14 @@
         </div>
 
         <div id="fsaControls" class="flex flex-wrap items-center gap-1.5">
+          <button id="btnUndo" type="button" onclick="undoLastAction()" disabled class="px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:cursor-not-allowed text-slate-700 font-semibold transition flex items-center gap-1" title="復原上一步操作 (Cmd+Z / Ctrl+Z)">
+            <span>↶ 返回上一動</span>
+            <span id="undoCountBadge" class="hidden text-[10px] px-1 rounded bg-slate-200 text-slate-700">0</span>
+          </button>
+          <label id="autoSaveLabel" class="hidden inline-flex items-center gap-1 px-2 py-1 rounded-md border border-slate-300 bg-white text-slate-700 font-medium cursor-pointer select-none" title="每 10 秒偵測有變更時自動寫回已綁定的 JSON">
+            <input id="autoSaveToggle" type="checkbox" checked class="rounded border-slate-300 text-emerald-600 focus:ring-0" />
+            <span>每10秒自動儲存</span>
+          </label>
           <button id="btnBindJson" type="button" class="px-2.5 py-1 rounded-md border border-sky-300 bg-sky-50 hover:bg-sky-100 text-sky-800 font-semibold transition flex items-center gap-1">
             綁定 latest_trip.json
           </button>
@@ -496,6 +504,11 @@
           <input id="editEventMapUrl" type="text" placeholder="貼上 https://maps.google.com/... 或日文精準地名" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
         </div>
 
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Tabelog 專屬網址（選填，留空則自動用 Google 精準搜尋）</label>
+          <input id="editEventTabelogUrl" type="url" placeholder="貼上 https://tabelog.com/... 即可一鍵直達該店評價頁" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+        </div>
+
         <div class="pt-3 border-t border-slate-200 flex items-center justify-between gap-2">
           <button id="btnDeleteEvent" type="button" onclick="deleteCurrentEvent()" class="hidden px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 text-sm font-medium">刪除此行程</button>
           <div class="flex items-center gap-2 ml-auto">
@@ -740,7 +753,51 @@
     let boundFileHandle = null;
     let lastSavedTimeStr = '';
     let hasUnsavedChanges = false;
+    let autoSaveEnabled = true;
     const isFsaSupported = typeof window.showOpenFilePicker === 'function';
+
+    // --- Undo History Stack (最多保留 30 步) ---
+    const MAX_UNDO_STEPS = 30;
+    let undoStack = [];
+    let lastStateSnapshot = JSON.stringify(state);
+    let isUndoing = false;
+
+    function updateUndoButton() {
+      const btn = document.getElementById('btnUndo');
+      const badge = document.getElementById('undoCountBadge');
+      if (!btn || !badge) return;
+      const len = undoStack.length;
+      btn.disabled = len === 0;
+      if (len > 0) {
+        badge.textContent = len;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function undoLastAction() {
+      if (undoStack.length === 0) {
+        showToast('已經是最早的步驟了', '!');
+        return;
+      }
+      isUndoing = true;
+      try {
+        const prevRaw = undoStack.pop();
+        state = JSON.parse(prevRaw);
+        lastStateSnapshot = prevRaw;
+        try { localStorage.setItem(STORAGE_KEY, prevRaw); } catch (e) {}
+        hasUnsavedChanges = true;
+        renderAll();
+        updateSyncBar();
+        updateUndoButton();
+        showToast(`已返回上一動（剩餘 ${undoStack.length} 步）`, '↶');
+      } catch (e) {
+        showToast('復原失敗', '!');
+      } finally {
+        isUndoing = false;
+      }
+    }
 
     function openSyncDb() {
       return new Promise((resolve, reject) => {
@@ -786,6 +843,7 @@
       return `${String(n.getHours()).padStart(2, '0')}:${String(n.getMinutes()).padStart(2, '0')}`;
     }
     function updateSyncBar() {
+      const syncBar = document.getElementById('cloudSyncBar');
       const dot = document.getElementById('syncStatusDot');
       const txt = document.getElementById('syncStatusText');
       const last = document.getElementById('syncLastSaved');
@@ -794,40 +852,43 @@
       const btnBind = document.getElementById('btnBindJson');
       const btnSave = document.getElementById('btnSaveDirect');
       const btnUnbind = document.getElementById('btnUnbindJson');
+      const autoLabel = document.getElementById('autoSaveLabel');
 
       if (!isFsaSupported) {
-        dot.className = 'inline-block w-2 h-2 rounded-full bg-amber-400';
-        txt.textContent = '傳統匯出 / 匯入模式';
-        last.classList.add('hidden');
-        hint.classList.remove('hidden');
-        ctrls.classList.add('hidden');
+        if (syncBar) syncBar.classList.add('hidden');
         return;
       }
-      hint.classList.add('hidden');
-      ctrls.classList.remove('hidden');
+      if (syncBar) syncBar.classList.remove('hidden');
+      if (hint) hint.classList.add('hidden');
+      if (ctrls) ctrls.classList.remove('hidden');
       if (boundFileHandle) {
-        dot.className = hasUnsavedChanges ? 'inline-block w-2 h-2 rounded-full bg-orange-500 animate-pulse' : 'inline-block w-2 h-2 rounded-full bg-emerald-500';
-        txt.textContent = `已綁定：${boundFileHandle.name}`;
-        last.textContent = hasUnsavedChanges
-          ? '• 有未寫回的變更（請按 Cmd+S / Ctrl+S）'
-          : (lastSavedTimeStr ? `• 上次寫入 ${lastSavedTimeStr}` : '• 按 Cmd+S / Ctrl+S 直接寫回');
-        last.classList.remove('hidden');
-        btnBind.textContent = '重新綁定';
-        btnSave.textContent = hasUnsavedChanges ? '● 儲存回 JSON' : '一鍵儲存回 JSON';
-        btnSave.className = hasUnsavedChanges
-          ? 'px-2.5 py-1 rounded-md bg-orange-500 hover:bg-orange-600 text-white font-semibold transition flex items-center gap-1 cursor-pointer'
-          : 'px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition flex items-center gap-1 cursor-pointer';
-        btnSave.classList.remove('hidden');
-        btnUnbind.classList.remove('hidden');
+        if (dot) dot.className = hasUnsavedChanges ? 'inline-block w-2 h-2 rounded-full bg-orange-500 animate-pulse' : 'inline-block w-2 h-2 rounded-full bg-emerald-500';
+        if (txt) txt.textContent = `已綁定：${boundFileHandle.name}`;
+        if (last) {
+          last.textContent = hasUnsavedChanges ? '• 有未儲存變更' : (lastSavedTimeStr ? `• 上次寫入 ${lastSavedTimeStr}` : '• 按 Cmd+S / Ctrl+S 直接寫回');
+          last.classList.remove('hidden');
+        }
+        if (btnBind) btnBind.textContent = '重新綁定';
+        if (btnSave) {
+          btnSave.classList.remove('hidden');
+          btnSave.textContent = hasUnsavedChanges ? '● 有未儲存變更・寫回 JSON' : '一鍵儲存回 JSON';
+          btnSave.className = hasUnsavedChanges
+            ? 'px-2.5 py-1 rounded-md bg-orange-500 hover:bg-orange-600 text-white font-semibold transition flex items-center gap-1'
+            : 'px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition flex items-center gap-1';
+        }
+        if (btnUnbind) btnUnbind.classList.remove('hidden');
+        if (autoLabel) autoLabel.classList.remove('hidden');
       } else {
-        dot.className = 'inline-block w-2 h-2 rounded-full bg-slate-400';
-        txt.textContent = '未綁定 latest_trip.json';
-        last.classList.add('hidden');
-        btnBind.textContent = '綁定 latest_trip.json';
-        btnSave.classList.add('hidden');
-        btnUnbind.classList.add('hidden');
+        if (dot) dot.className = 'inline-block w-2 h-2 rounded-full bg-slate-400';
+        if (txt) txt.textContent = '未綁定 latest_trip.json';
+        if (last) last.classList.add('hidden');
+        if (btnBind) btnBind.textContent = '綁定 latest_trip.json';
+        if (btnSave) btnSave.classList.add('hidden');
+        if (btnUnbind) btnUnbind.classList.add('hidden');
+        if (autoLabel) autoLabel.classList.add('hidden');
       }
     }
+
     async function bindJsonFile() {
       if (!isFsaSupported) return;
       try {
@@ -847,6 +908,7 @@
             renderAll();
           }
         }
+        hasUnsavedChanges = false;
         lastSavedTimeStr = nowHHMM();
         updateSyncBar();
         showToast(`已綁定「${handle.name}」`);
@@ -855,18 +917,23 @@
         showToast('綁定失敗，請確認檔案格式', '!');
       }
     }
-    async function saveDirectlyToBoundJson() {
+    async function saveDirectlyToBoundJson(isAuto = false) {
       if (!isFsaSupported || !boundFileHandle) {
-        exportDataJson();
+        if (!isAuto) exportDataJson();
         return;
       }
       try {
         const opt = { mode: 'readwrite' };
         let perm = await boundFileHandle.queryPermission(opt);
-        if (perm !== 'granted') perm = await boundFileHandle.requestPermission(opt);
         if (perm !== 'granted') {
-          showToast('瀏覽器未授權寫入，已改為下載備份檔', '!');
-          exportDataJson();
+          if (isAuto) return; // 自動儲存不打擾使用者，等手動點一次授權
+          perm = await boundFileHandle.requestPermission(opt);
+        }
+        if (perm !== 'granted') {
+          if (!isAuto) {
+            showToast('瀏覽器未授權寫入，已改為下載備份檔', '!');
+            exportDataJson();
+          }
           return;
         }
         const w = await boundFileHandle.createWritable();
@@ -875,11 +942,13 @@
         hasUnsavedChanges = false;
         lastSavedTimeStr = nowHHMM();
         updateSyncBar();
-        showToast(`已直接寫回 ${boundFileHandle.name} (${lastSavedTimeStr})`);
+        if (!isAuto) showToast(`已直接寫回 ${boundFileHandle.name} (${lastSavedTimeStr})`);
       } catch (err) {
         console.error('saveDirectlyToBoundJson error:', err);
-        showToast('寫回失敗，已自動下載 JSON 備份檔', '!');
-        exportDataJson();
+        if (!isAuto) {
+          showToast('寫回失敗，已自動下載 JSON 備份檔', '!');
+          exportDataJson();
+        }
       }
     }
     async function unbindJsonFile() {
@@ -890,12 +959,33 @@
       showToast('已解除檔案綁定');
     }
     document.getElementById('btnBindJson').addEventListener('click', bindJsonFile);
-    document.getElementById('btnSaveDirect').addEventListener('click', saveDirectlyToBoundJson);
+    document.getElementById('btnSaveDirect').addEventListener('click', () => saveDirectlyToBoundJson(false));
     document.getElementById('btnUnbindJson').addEventListener('click', unbindJsonFile);
+    const autoSaveToggleEl = document.getElementById('autoSaveToggle');
+    if (autoSaveToggleEl) {
+      autoSaveToggleEl.addEventListener('change', e => {
+        autoSaveEnabled = e.target.checked;
+        showToast(autoSaveEnabled ? '已開啟每 10 秒自動儲存' : '已關閉自動儲存');
+      });
+    }
+    setInterval(() => {
+      if (autoSaveEnabled && isFsaSupported && boundFileHandle && hasUnsavedChanges) {
+        saveDirectlyToBoundJson(true);
+      }
+    }, 10000);
     document.addEventListener('keydown', e => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's' && boundFileHandle && isFsaSupported) {
         e.preventDefault();
-        saveDirectlyToBoundJson();
+        saveDirectlyToBoundJson(false);
+        return;
+      }
+      if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z') {
+        const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea') return; // 文字輸入框內優先使用瀏覽器原生復原
+        if (undoStack.length > 0) {
+          e.preventDefault();
+          undoLastAction();
+        }
       }
     });
 
@@ -911,8 +1001,15 @@
       return structuredClone(DEFAULT_DATA);
     }
     function saveState() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      const nextRaw = JSON.stringify(state);
+      if (!isUndoing && lastStateSnapshot && nextRaw !== lastStateSnapshot) {
+        undoStack.push(lastStateSnapshot);
+        if (undoStack.length > MAX_UNDO_STEPS) undoStack.shift();
+      }
+      lastStateSnapshot = nextRaw;
+      try { localStorage.setItem(STORAGE_KEY, nextRaw); } catch (e) {}
       hasUnsavedChanges = true;
+      if (typeof updateUndoButton === 'function') updateUndoButton();
       if (typeof updateSyncBar === 'function') updateSyncBar();
     }
     window.addEventListener('beforeunload', e => {
@@ -1560,12 +1657,34 @@
 
     function renderReaderActionButtons(ev) {
       const isFood = ev.category === '午餐' || ev.category === '晚餐';
-      const q = (ev.mapUrl && !/^https?:\/\//.test(ev.mapUrl) ? ev.mapUrl : ev.title || '').trim();
+      const rawTabelog = (ev.tabelogUrl || '').trim();
+      // 優先使用手動填入的 Tabelog 專屬網址一鍵直達；未填寫時直接搜尋 Tabelog 繁體中文版
+      const cleanTitle = (ev.title || '').replace(/（[^）]*）/g, '').replace(/\([^)]*\)/g, '').trim();
+      const tabelogQuery = cleanTitle || ((ev.mapUrl && !/^https?:\/\//.test(ev.mapUrl)) ? ev.mapUrl.trim() : '');
+      const tabelogHref = /^https?:\/\//.test(rawTabelog)
+        ? rawTabelog
+        : `https://tabelog.com/tw/rstLst/?sk=${encodeURIComponent(tabelogQuery)}`;
       const mapBtn = `<a href="${mapUrlOf(ev)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/80 px-2.5 py-1.5 rounded-lg transition">開啟 Google Maps</a>`;
-      const tabelogBtn = (isFood && q)
-        ? `<a href="https://tabelog.com/rstLst/?vs=1&sa=&sk=${encodeURIComponent(q)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-semibold text-orange-800 bg-orange-50 hover:bg-orange-100 border border-orange-200 px-2.5 py-1.5 rounded-lg transition">🍽️ Tabelog 評價</a>`
+      const tabelogBtn = (rawTabelog || (isFood && tabelogQuery))
+        ? `<a href="${tabelogHref}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-semibold text-orange-800 bg-orange-50 hover:bg-orange-100 border border-orange-200 px-2.5 py-1.5 rounded-lg transition">🍽️ Tabelog 評價</a>`
         : '';
       return `<div class="flex flex-wrap items-center gap-1.5">${tabelogBtn}${mapBtn}</div>`;
+    }
+
+    function getRouteSelectorLabel(group) {
+      const items = group.items || [];
+      if (!items.length) return '路線選擇';
+      const first = items[0];
+      const cat = first.category || '';
+      const titles = items.map(it => it.title || '').join(' ');
+      if (/機場快線|機場線|haruka|rapi:t|rapit|關西機場|成田特快|skyliner/i.test(titles)) return '機場快線選擇';
+      if (cat === '交通') return '交通選擇';
+      if (cat === '午餐') return '午餐選擇';
+      if (cat === '晚餐') return '晚餐選擇';
+      if (cat === '住宿') return '住宿選擇';
+      if (cat === '景點') return '景點選擇';
+      if (group.type === 'tag' && group.label) return `${group.label}選擇`;
+      return '備案選擇';
     }
 
     function renderReaderTimeline(trip, days) {
@@ -1578,19 +1697,13 @@
         return `<button onclick="readerDayIdx=${idx};renderReader();" class="shrink-0 px-4 py-2 rounded-xl text-sm font-medium transition border ${active ? 'bg-slate-900 text-white border-slate-900 shadow-sm' : 'bg-white text-slate-600 border-slate-200/80 hover:border-slate-300'}"><span class="font-bold">Day ${idx + 1}</span><span class="text-xs opacity-80 ml-1">${formatDateLabel(d)}</span></button>`;
       }).join('');
 
-      // Smart 3-tier backup/option grouping
+      // Smart 3-tier backup/option grouping:
+      // 1. 明確標籤（#標籤 / [群組:名稱]）
+      // 2. 相同開始時間（如 13:45 的三家拉麵備選）
+      // 3. 主標題相同 + 同類別 + 時間相差在 90 分鐘內（如 11:14 與 11:44 的機場線備選，避免誤合 13:30 與 16:30 的飯店）
       const tagGroups = new Map();
-      const titleGroups = new Map();
       const timeGroupsMap = new Map();
       const groupBuckets = [];
-
-      const titleCounts = {};
-      dayItems.forEach(ev => {
-        if (!extractExplicitGroupTag(ev.notes)) {
-          const norm = normalizeMainTitle(ev.title);
-          if (norm) titleCounts[norm] = (titleCounts[norm] || 0) + 1;
-        }
-      });
 
       dayItems.forEach(ev => {
         const tag = extractExplicitGroupTag(ev.notes);
@@ -1604,24 +1717,34 @@
           return;
         }
 
-        const normTitle = normalizeMainTitle(ev.title);
-        if (normTitle && titleCounts[normTitle] > 1) {
-          if (!titleGroups.has(normTitle)) {
-            const g = { type: 'title', label: normTitle, items: [] };
-            titleGroups.set(normTitle, g);
-            groupBuckets.push(g);
-          }
-          titleGroups.get(normTitle).items.push(ev);
+        const timeKey = ev.startTime || '未定';
+        if (timeGroupsMap.has(timeKey)) {
+          timeGroupsMap.get(timeKey).items.push(ev);
           return;
         }
 
-        const timeKey = ev.startTime || '未定';
-        if (!timeGroupsMap.has(timeKey)) {
-          const g = { type: 'time', label: timeKey, items: [] };
-          timeGroupsMap.set(timeKey, g);
-          groupBuckets.push(g);
+        const normTitle = normalizeMainTitle(ev.title);
+        const evMins = timeToMins(ev.startTime);
+        const nearbySameTitleGroup = normTitle
+          ? groupBuckets.find(g => {
+              if (g.type === 'tag' || !g.items.length) return false;
+              const rep = g.items[0];
+              if (rep.category !== ev.category) return false;
+              if (normalizeMainTitle(rep.title) !== normTitle) return false;
+              return Math.abs(timeToMins(rep.startTime) - evMins) <= 90;
+            })
+          : null;
+
+        if (nearbySameTitleGroup) {
+          nearbySameTitleGroup.type = 'title';
+          nearbySameTitleGroup.label = normTitle;
+          nearbySameTitleGroup.items.push(ev);
+          return;
         }
-        timeGroupsMap.get(timeKey).items.push(ev);
+
+        const g = { type: 'time', label: timeKey, items: [ev] };
+        timeGroupsMap.set(timeKey, g);
+        groupBuckets.push(g);
       });
 
       groupBuckets.forEach(g => {
@@ -1640,9 +1763,10 @@
         if (mapped.length > 1) {
           const savedId = routeChoices[choiceKey];
           chosen = mapped.find(x => x.id === savedId) || mapped[0];
+          const selectorLabel = getRouteSelectorLabel(g);
           altSelectors.push(`
             <div class="flex items-center flex-wrap gap-1.5 text-xs">
-              <span class="font-bold text-slate-600 tabular-nums">${esc(g.startTimeDisplay)} 路線選擇：</span>
+              <span class="font-bold text-slate-600 tabular-nums">${esc(g.startTimeDisplay)} ${esc(selectorLabel)}：</span>
               ${mapped.map(opt => `
                 <button type="button" onclick="setRouteChoice('${curDate}','${esc(g.startTimeDisplay)}','${opt.id}')"
                   class="px-2.5 py-1 rounded-lg font-semibold transition ${opt.id === chosen.id ? 'bg-slate-900 text-white' : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'}">
@@ -1964,7 +2088,13 @@
     }
 
     function renderReaderData() {
+      const fsaNoticeHtml = !isFsaSupported ? `
+        <div class="mb-4 rounded-2xl border border-amber-200 bg-amber-50/90 p-4 text-xs sm:text-sm text-amber-900 leading-relaxed">
+          <span class="font-bold">💡 傳統匯出 / 匯入模式：</span>目前瀏覽器（如 iPhone Safari / Chrome）因系統限制不支援直接寫回本機檔案；所有修改都會自動儲存在此裝置，若需跨裝置同步，請使用下方「下載 JSON 備份檔 / 匯入 JSON」功能，或改用電腦版 Chrome / Edge 啟用一鍵覆蓋與自動儲存。
+        </div>
+      ` : '';
       document.getElementById('reader-view-data').innerHTML = `
+        ${fsaNoticeHtml}
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div class="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-2xs flex flex-col justify-between">
             <div>
@@ -2024,6 +2154,7 @@
       document.getElementById('editEventTicket').value = '';
       document.getElementById('editEventBuffer').value = 15;
       document.getElementById('editEventMapUrl').value = '';
+      document.getElementById('editEventTabelogUrl').value = '';
       document.getElementById('btnDeleteEvent').classList.add('hidden');
       updateDatePreview(); syncEndTimeBox();
       eventModal.classList.remove('hidden'); eventModal.classList.add('flex');
@@ -2046,6 +2177,7 @@
       document.getElementById('editEventTicket').value = item.ticket || '';
       document.getElementById('editEventBuffer').value = item.bufferMinutes ?? 15;
       document.getElementById('editEventMapUrl').value = item.mapUrl || '';
+      document.getElementById('editEventTabelogUrl').value = item.tabelogUrl || '';
       document.getElementById('btnDeleteEvent').classList.remove('hidden');
       updateDatePreview(); syncEndTimeBox();
       eventModal.classList.remove('hidden'); eventModal.classList.add('flex');
@@ -2081,7 +2213,8 @@
         notes: document.getElementById('editEventNotes').value.trim(),
         ticket: document.getElementById('editEventTicket').value.trim(),
         bufferMinutes: Math.max(0, Number(document.getElementById('editEventBuffer').value) || 0),
-        mapUrl: document.getElementById('editEventMapUrl').value.trim()
+        mapUrl: document.getElementById('editEventMapUrl').value.trim(),
+        tabelogUrl: document.getElementById('editEventTabelogUrl').value.trim()
       };
       if (!trip.days.includes(obj.date)) { trip.days.push(obj.date); trip.days.sort(); }
       if (id) {
@@ -2385,6 +2518,7 @@
         const h = await loadHandleFromIdb();
         if (h) boundFileHandle = h;
       }
+      updateUndoButton();
       updateSyncBar();
       switchMode('reader');
     })();
