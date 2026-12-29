@@ -1658,12 +1658,12 @@
     function renderReaderActionButtons(ev) {
       const isFood = ev.category === '午餐' || ev.category === '晚餐';
       const rawTabelog = (ev.tabelogUrl || '').trim();
-      // 優先使用手動填入的 Tabelog 專屬網址一鍵直達；未填寫時直接搜尋 Tabelog 繁體中文版
+      // 優先使用手動填入的 Tabelog 專屬網址一鍵直達；未填寫時改用 Google 精準站內搜尋
       const cleanTitle = (ev.title || '').replace(/（[^）]*）/g, '').replace(/\([^)]*\)/g, '').trim();
       const tabelogQuery = cleanTitle || ((ev.mapUrl && !/^https?:\/\//.test(ev.mapUrl)) ? ev.mapUrl.trim() : '');
       const tabelogHref = /^https?:\/\//.test(rawTabelog)
         ? rawTabelog
-        : `https://tabelog.com/tw/rstLst/?sk=${encodeURIComponent(tabelogQuery)}`;
+        : `https://www.google.com/search?q=${encodeURIComponent('site:tabelog.com/tw/ ' + tabelogQuery)}`;
       const mapBtn = `<a href="${mapUrlOf(ev)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-medium text-slate-600 bg-slate-100 hover:bg-slate-200/80 px-2.5 py-1.5 rounded-lg transition">開啟 Google Maps</a>`;
       const tabelogBtn = (rawTabelog || (isFood && tabelogQuery))
         ? `<a href="${tabelogHref}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 text-xs font-semibold text-orange-800 bg-orange-50 hover:bg-orange-100 border border-orange-200 px-2.5 py-1.5 rounded-lg transition">🍽️ Tabelog 評價</a>`
